@@ -94,6 +94,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             );
 
           // The HR workspace is only for active HR / Head of People memberships.
+          // Invited staff still on a temporary password must activate (choose their own password) first.
+          if (data.data.mustChangePassword === true) throw new DashboardCredentialsError("activation_required");
+
           const contextResponse = await fetch(`${API}/hr-experience/context`, {
             headers: { Authorization: `Bearer ${data.data.accessToken}` },
             cache: "no-store",
