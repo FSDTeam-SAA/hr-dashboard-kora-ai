@@ -42,7 +42,7 @@ function TaskRow({ t, onToggle }: { t: Task; onToggle: () => void }) {
       <button className={`sw-check ${t.status === "done" ? "on" : ""}`} onClick={onToggle} aria-label="Toggle complete">{t.status === "done" && <Check size={11} />}</button>
       <Link href={`/tasks/${t._id}`} className="sw-task-main">
         <b>{t.title}</b>
-        <small>Due {t.dueDate ? `${date(t.dueDate)} ${time(t.dueDate)}` : "—"} · {t.source === "kora" ? "Kora" : nameOf(t.assignedBy) && nameOf(t.assignedBy) !== nameOf(t.assignee_id) ? "Teamleader" : "Self"}</small>
+        <small>Due {t.dueDate ? `${date(t.dueDate)} ${time(t.dueDate)}` : "—"} · {t.source === "kora" ? "Kora" : nameOf(t.assignedBy) && nameOf(t.assignedBy) !== nameOf(t.assignee_id) ? "Head of People" : "Self"}</small>
       </Link>
       <span className={`sw-pill ${pill(t) === "High" ? "amber" : ""}`}>{pill(t)}</span>
       <MoreHorizontal size={14} className="sw-faint" />
@@ -93,9 +93,9 @@ function MyTasks({ mine }: { mine: boolean }) {
           <aside className="sw-stack">
             <section className="sa-panel">
               <h3 className="sw-h3">Today&apos;s focus</h3>
-              <p className="sw-sub">{today.filter((t) => t.status === "done").length} of {today.length} tasks completed</p>
-              <div className="sw-bar"><i style={{ width: `${today.length ? 100 - (today.length / Math.max(1, items.length)) * 100 : 100}%` }} /></div>
-              {focus && <><div className="sw-cap" style={{ marginTop: 16 }}>Next best action</div><b className="sw-b">{focus.title}</b><p className="sw-sub">Kora linked the latest records and context for this task.</p></>}
+              <p className="sw-sub">{today.length} open for today · {s?.completed ?? 0} completed this week</p>
+              <div className="sw-bar"><i style={{ width: `${s ? Math.round((s.completed / Math.max(1, s.completed + s.open)) * 100) : 0}%` }} /></div>
+              {focus && <><div className="sw-cap" style={{ marginTop: 16 }}>Next best action</div><b className="sw-b">{focus.title}</b><p className="sw-sub">Open the task to review its linked context.</p></>}
               <Button onClick={() => kora.openChat()}>Open with Kora</Button>
             </section>
             <section className="sa-panel">
@@ -103,7 +103,7 @@ function MyTasks({ mine }: { mine: boolean }) {
               <div className="sw-sources">
                 <div><span>Created by you</span><b>{all.data?.sources.self ?? 0}</b></div>
                 <div><span className="green">Created with Kora</span><b>{all.data?.sources.kora ?? 0}</b></div>
-                <div><span className="amber">Assigned by Teamleader</span><b>{all.data?.sources.lead ?? 0}</b></div>
+                <div><span className="amber">Assigned by Head of People</span><b>{all.data?.sources.lead ?? 0}</b></div>
                 <div><span>System &amp; learning</span><b>{all.data?.sources.system ?? 0}</b></div>
               </div>
             </section>
@@ -172,7 +172,7 @@ function TaskDetail({ id }: { id: string }) {
               </section>
               <section className="sa-panel">
                 <h3 className="sw-h3">Work on this with Kora</h3>
-                <p className="sw-sub">Kora already has the linked context of this task.</p>
+                <p className="sw-sub">Ask Kora to draft or review; it only sees what you share in the chat.</p>
                 <div className="sw-chips">{["Review evidence", "Prepare an HR handover", "Prepare a people review"].map((x) => <button key={x} onClick={() => kora.openChat()}>{x}</button>)}</div>
               </section>
             </aside>
@@ -214,7 +214,12 @@ export function CreateTask({ team = false }: { team?: boolean }) {
         <form className="sa-panel" key={draft.title || "empty"} onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          const t = await m.mutateAsync({ path: "/tasks", body: { title: f.get("title"), description: f.get("description"), dueDate: f.get("dueDate") || undefined, priority: f.get("priority"), assignee_id: f.get("assignee") || undefined, source: draft.title ? "kora" : "manual", links: f.get("context") ? [{ type: "context", ref: S(f.get("context")), label: S(f.get("context")) }] : [] } });
+          let t: Doc;
+          try {
+            t = await m.mutateAsync({ path: "/tasks", body: { title: f.get("title"), description: f.get("description"), dueDate: f.get("dueDate") || undefined, priority: f.get("priority"), assignee_id: f.get("assignee") || undefined, source: draft.title ? "kora" : "manual", links: f.get("context") ? [{ type: "context", ref: S(f.get("context")), label: S(f.get("context")) }] : [] } });
+          } catch {
+            return; // the mutation already shows the server's reason; keep the form for correction
+          }
           toast.success("Task created");
           router.push(team ? "/team/tasks" : `/tasks/${t._id}`);
         }}>
@@ -242,7 +247,7 @@ export function CreateTask({ team = false }: { team?: boolean }) {
           </section>
           <section className="sa-panel">
             <h3 className="sw-h3">{team ? "Team assignment rules" : "How personal tasks work"}</h3>
-            <ul className="sw-rules">{(team ? ["Assigned team members see the task in My Tasks.", "Kora can prepare a draft when you ask.", "You can reassign tasks within your own team.", "Every task keeps its creator and source visible."] : ["You remain the owner of every task here.", "Kora only creates tasks when you ask.", "Teamleader assignments appear automatically.", "Workflow tasks keep their original source."]).map((x) => <li key={x}>{x}</li>)}</ul>
+            <ul className="sw-rules">{(team ? ["Assigned team members see the task in My Tasks.", "Kora can prepare a draft when you ask.", "You can reassign tasks within your own team.", "Every task keeps its creator and source visible."] : ["You remain the owner of every task here.", "Kora only creates tasks when you ask.", "Head of People assignments appear automatically.", "Workflow tasks keep their original source."]).map((x) => <li key={x}>{x}</li>)}</ul>
           </section>
         </aside>
       </div>

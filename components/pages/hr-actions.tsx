@@ -151,7 +151,13 @@ export function HrApprovalsPage() {
           Approval records the review outcome. The owning domain must return
           verified execution separately.
         </p>
+        {proposal?.kind === "access" && (
+          <p className="nv-caption">
+            Access requests are decided by Admin / Security, not in this queue.
+          </p>
+        )}
         {ctx.data?.permissions.includes("people.requests.decide") &&
+          proposal?.kind !== "access" &&
           proposal?.approval_id?.status === "pending" && (
             <form
               onSubmit={async (e) => {

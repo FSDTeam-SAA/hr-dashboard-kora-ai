@@ -91,11 +91,13 @@ export default function HrExperience() {
     const map: Record<string, [string, boolean]> = {
       profile: ["", true],
       security: ["security", true],
-      privacy: ["sessions", true],
+      sessions: ["sessions", true],
       accessibility: ["accessibility", true],
       notifications: ["notifications", false],
       connections: ["connections", false],
       preferences: ["preferences", false],
+      kora: ["kora", false],
+      privacy: ["privacy", false],
     };
     const [s, account] = map[section || ""] || ["", false];
     return <SettingsPage section={s} account={account} />;

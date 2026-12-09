@@ -21,8 +21,8 @@ import {
   Modal,
   Badge,
 } from "@/components/novya/ui";
-import { date, time, useSupport, useSupportMutation } from "@/lib/support";
-import { label } from "@/lib/format";
+import { date, greeting, time, useSupport, useSupportMutation } from "@/lib/support";
+import { errorMessage, label } from "@/lib/format";
 import api from "@/lib/axios";
 import { AddEmployee } from "./hr-actions";
 import { peopleNav } from "@/components/novya/nav";
@@ -40,6 +40,8 @@ type Person = {
   compensation?: Record<string, string | number>;
   activity?: { _id: string; action: string; createdAt: string }[];
   capabilities?: string[];
+  absences?: { _id: string; type: string; startDate: string; endDate: string; days: number; status: string }[];
+  reviews?: { _id: string; period: string; rating?: number; status: string }[];
 };
 type Task = {
   _id: string;
@@ -167,7 +169,7 @@ export function HrOverview({
             ? "HR Hub"
             : workspace
               ? "Workspace"
-              : `Good ${new Date().getHours() < 12 ? "morning" : "afternoon"}, ${session?.user?.name?.split(" ")[0] || "there"}`
+              : `${greeting()}, ${session?.user?.name?.split(" ")[0] || "there"}`
         }
         description={
           hub
@@ -610,7 +612,11 @@ function MemberDetail({
                   ? "Team & role"
                   : tab === "employment"
                     ? "Employment details"
-                    : "Employment"}
+                    : tab === "absence"
+                      ? "Absences"
+                      : tab === "performance"
+                        ? "Performance"
+                        : "Employment"}
               </h3>
               <dl className="hr-facts">
                 <dt>Work name</dt>
@@ -632,6 +638,37 @@ function MemberDetail({
                       <dd>{String(value)}</dd>
                     </div>
                   ))}
+                {p.absences?.map((a) => (
+                  <div className="hr-fact" key={a._id}>
+                    <dt>{`${date(a.startDate)} – ${date(a.endDate)}`}</dt>
+                    <dd>
+                      {label(a.type)} / {a.days} days <Badge>{a.status}</Badge>
+                    </dd>
+                  </div>
+                ))}
+                {p.absences && !p.absences.length && (
+                  <div className="hr-fact">
+                    <dt>Absences</dt>
+                    <dd>None recorded</dd>
+                  </div>
+                )}
+                {p.reviews?.map((r) => (
+                  <div className="hr-fact" key={r._id}>
+                    <dt>{r.period}</dt>
+                    <dd>
+                      <Link href={peoplePurposeHref("/workspace/performance/" + r._id, "performance_review")}>
+                        {r.rating != null ? `Recorded rating ${r.rating} / 5` : "Open review"}
+                      </Link>{" "}
+                      <Badge>{r.status}</Badge>
+                    </dd>
+                  </div>
+                ))}
+                {p.reviews && !p.reviews.length && (
+                  <div className="hr-fact">
+                    <dt>Reviews</dt>
+                    <dd>None in scope</dd>
+                  </div>
+                )}
                 {p.activity?.map((a) => (
                   <div className="hr-fact" key={a._id}>
                     <dt>{date(a.createdAt)}</dt>
@@ -847,6 +884,7 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
                 Hiring outcomes require an explicit authorized panel decision.
                 AI does not rank candidates.
               </p>
+              <StageDecision candidate={c} purpose={purpose} onDone={() => q.refetch()} />
               <Button href="/calendar">Schedule coordination</Button>
             </section>
           </div>
@@ -902,6 +940,105 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
     </>
   );
 }
+// Mirrors the server's allowed transitions; hiring itself needs a separately verified conversion.
+const STAGE_NEXT: Record<string, string[]> = {
+  applied: ["screen", "rejected"],
+  screen: ["interview", "rejected"],
+  interview: ["offer", "rejected"],
+  offer: ["rejected"],
+};
+function StageDecision({
+  candidate,
+  purpose,
+  onDone,
+}: {
+  candidate: Candidate;
+  purpose: string;
+  onDone: () => void;
+}) {
+  const ctx = useSupport<{ permissions: string[] }>("/context"),
+    m = useSupportMutation();
+  const [preview, setPreview] = useState<{ stage: string; reason: string }>();
+  const next = STAGE_NEXT[candidate.stage] || [];
+  if (!ctx.data?.permissions.includes("people.recruiting.decide"))
+    return (
+      <p className="nv-caption">
+        Stage decisions need the delegated recruiting-decision capability.
+      </p>
+    );
+  if (!next.length)
+    return (
+      <p className="nv-caption">
+        No further stage decision here. Hiring requires verified offer
+        acceptance and workforce conversion.
+      </p>
+    );
+  return (
+    <>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          setPreview({
+            stage: String(f.get("stage")),
+            reason: String(f.get("reason")),
+          });
+        }}
+      >
+        <h3>Record panel decision</h3>
+        <Field
+          name="stage"
+          label="Next stage"
+          required
+          options={next.map((x) => ({ value: x, label: label(x) }))}
+        />
+        <Field
+          name="reason"
+          label="Decision evidence"
+          type="textarea"
+          required
+        />
+        <Button type="submit">Review decision</Button>
+      </form>
+      <Modal
+        open={!!preview}
+        onClose={() => setPreview(undefined)}
+        title="Confirm stage decision"
+        description="This records an explicit human decision. A recent sign-in is required."
+      >
+        <dl className="hr-facts">
+          <dt>Candidate</dt>
+          <dd>{candidate.name}</dd>
+          <dt>Stage</dt>
+          <dd>
+            {label(candidate.stage)} → {label(preview?.stage)}
+          </dd>
+          <dt>Evidence</dt>
+          <dd>{preview?.reason}</dd>
+        </dl>
+        <Button
+          primary
+          disabled={m.isPending}
+          onClick={async () => {
+            try {
+              await m.mutateAsync({
+                path: "/candidates/" + candidate._id + "/stage",
+                body: { ...preview, expectedStage: candidate.stage },
+                headers: { "X-People-Purpose": purpose },
+              });
+              setPreview(undefined);
+              onDone();
+            } catch {
+              /* The mutation shows the server reason (stale stage, expired scope, fresh sign-in). */
+            }
+          }}
+        >
+          Record decision
+        </Button>
+      </Modal>
+    </>
+  );
+}
 function Journeys({ id, purpose }: { id?: string; purpose: string }) {
   const q = usePeople<Journey[]>("/onboarding", purpose),
     j = q.data?.find((x) => x._id === id),
@@ -924,7 +1061,7 @@ function Journeys({ id, purpose }: { id?: string; purpose: string }) {
               <div className="hr-progress">
                 <i style={{ width: j.progress + "%" }} />
               </div>
-              {j.tasks.map((t) => (
+              {(j.tasks || []).map((t) => (
                 <Row
                   key={t._id}
                   title={t.label}
@@ -979,7 +1116,7 @@ function Journeys({ id, purpose }: { id?: string; purpose: string }) {
                 [
                   "Overdue steps",
                   rows
-                    .flatMap((x) => x.tasks)
+                    .flatMap((x) => x.tasks || [])
                     .filter(
                       (t) =>
                         !t.done &&
@@ -1255,6 +1392,7 @@ function Absences({ purpose }: { purpose: string }) {
         onClose={() => {
           setOpen(false);
           setPreview(undefined);
+          setError("");
         }}
         title={preview ? "Confirm absence request" : "Record absence"}
       >
@@ -1286,7 +1424,7 @@ function Absences({ purpose }: { purpose: string }) {
                   setPreview(undefined);
                   q.refetch();
                 } catch (e) {
-                  setError(e instanceof Error ? e.message : "Unable to submit");
+                  setError(errorMessage(e));
                 } finally {
                   setBusy(false);
                 }
@@ -1356,7 +1494,7 @@ function Reviews({ id, purpose }: { id?: string; purpose: string }) {
           <div className="hr-grid two">
             <section className="sa-panel">
               <h3>Goals & outcomes</h3>
-              {r.goals.map((g, i) => (
+              {(r.goals || []).map((g, i) => (
                 <div key={i}>
                   <Row title={g.title} status={g.status} />
                   <div className="hr-progress">

@@ -304,6 +304,16 @@ export function DataState({
         Loading your workspace…
       </div>
     );
+  // 403 = the server refused this capability/scope for the current role; retrying cannot help.
+  if (error && (error as { response?: { status?: number } }).response?.status === 403)
+    return (
+      <Card>
+        <Empty
+          title="Not available for your role"
+          description={`${errorMessage(error)}. Access is granted by your administrator for a specific purpose and population.`}
+        />
+      </Card>
+    );
   if (error)
     return (
       <Card>

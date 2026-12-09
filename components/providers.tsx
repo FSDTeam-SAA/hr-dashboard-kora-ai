@@ -11,7 +11,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000,
-            retry: 1,
+            // 4xx (no capability, out of scope, not found) will not change on retry.
+            retry: (count, error) => {
+              const status = (error as { response?: { status?: number } })
+                ?.response?.status;
+              return count < 1 && !(status && status >= 400 && status < 500);
+            },
           },
         },
       })

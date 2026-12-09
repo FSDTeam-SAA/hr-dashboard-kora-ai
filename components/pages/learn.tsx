@@ -30,12 +30,13 @@ function useLearnData() {
   const courses = useLearn<Course[]>("/courses?audience=hr");
   const assignments = useLearn<Assignment[]>("/assignments");
   const certificates = useLearn<Certificate[]>("/certificates");
-  const list = asArray<Assignment>(assignments.data).filter((a) => a.course_id);
+  // Assignments populate only part of the course (no quiz) and Postgres can omit empty arrays: normalize once.
+  const list = asArray<Assignment>(assignments.data).filter((a) => a.course_id).map((a) => ({ ...a, completedLessons: asArray<string>(a.completedLessons), course_id: { ...a.course_id, lessons: asArray(a.course_id.lessons), quiz: asArray(a.course_id.quiz) } }));
   const byCourse = new Map(list.map((a) => [String(a.course_id._id), a]));
   return { courses, assignments, certificates, list, byCourse };
 }
 const pct = (a?: Assignment) => (a ? (a.state === "completed" ? 100 : Math.round((a.completedLessons.length / Math.max(1, a.course_id.lessons.length)) * 100)) : 0);
-const minutes = (c: Course) => c.lessons.length * MIN_PER_LESSON + (c.quiz.length ? 2 : 0);
+const minutes = (c: Course) => asArray(c.lessons).length * MIN_PER_LESSON + (asArray(c.quiz).length ? 2 : 0);
 const due = (d?: string) => (d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
 const isSoon = (d?: string) => Boolean(d && new Date(d).getTime() - Date.now() < 30 * 86400000);
 const category = (c: Course) => (/gdpr|security/i.test(c.courseKey) ? "Compliance" : /product/i.test(c.courseKey) ? "Product" : /onboarding/i.test(c.courseKey) ? "Onboarding" : "Coaching");

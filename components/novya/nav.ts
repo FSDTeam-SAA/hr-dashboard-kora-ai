@@ -33,6 +33,7 @@ import {
   Briefcase,
   Network,
   Activity,
+  Link2,
 } from "lucide-react";
 export type NavItem = {
   href: string;
@@ -193,25 +194,22 @@ export const areas: NavArea[] = [
     match: under("/settings"),
     back,
     items: [
+      // Spec 06 §50: compact personal settings. Account, security, sessions and
+      // accessibility stay behind the avatar (accountMenu) and are not duplicated here.
       { href: "/settings", label: "Overview", icon: LayoutGrid },
-      { href: "/settings/profile", label: "Profile", icon: UserRound },
-      { href: "/settings/security", label: "Account & Security", icon: Shield },
-      { href: "/settings/notifications", label: "Notifications", icon: Bell },
       {
         href: "/settings/preferences",
         label: "Work Preferences",
         icon: SlidersHorizontal,
       },
+      { href: "/settings/notifications", label: "Notifications", icon: Bell },
       {
-        href: "/settings/privacy",
-        label: "Privacy & Sessions",
-        icon: ShieldCheck,
+        href: "/settings/connections",
+        label: "Connected Accounts",
+        icon: Link2,
       },
-      {
-        href: "/settings/accessibility",
-        label: "App & Accessibility",
-        icon: Accessibility,
-      },
+      { href: "/settings/kora", label: "Kora Preferences", icon: Sparkles },
+      { href: "/settings/privacy", label: "Data & Privacy", icon: ShieldCheck },
     ],
   },
 ];
@@ -228,7 +226,7 @@ export function titleFor(p: string) {
 export const accountMenu: NavItem[] = [
   { href: "/settings/profile", label: "Profile", icon: UserRound },
   { href: "/settings/security", label: "Account & Security", icon: Shield },
-  { href: "/settings/privacy", label: "Privacy & Sessions", icon: ShieldCheck },
+  { href: "/settings/sessions", label: "Privacy & Sessions", icon: ShieldCheck },
   {
     href: "/settings/accessibility",
     label: "App & Accessibility",

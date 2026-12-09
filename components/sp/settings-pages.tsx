@@ -14,13 +14,13 @@ import {
   Accessibility,
   ArrowRight,
   Bell,
-  Brain,
   Check,
   Globe,
   LogOut,
   Monitor,
   Settings,
   Shield,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
@@ -138,7 +138,7 @@ export function SettingsPage({
         : section === "connections"
           ? "Connected Accounts"
           : section === "kora"
-            ? "Kora & Brain"
+            ? "Kora Preferences"
             : section === "privacy"
               ? "Data & Privacy"
               : "HR Settings";
@@ -326,7 +326,7 @@ export function SettingsPage({
                     <Badge>{s.current ? "Current" : "Active"}</Badge>
                   </div>
                 ))}
-                <Button href="/settings/privacy">View all sessions</Button>
+                <Button href="/settings/sessions">View all sessions</Button>
               </Card>
             </div>
           </>
@@ -514,7 +514,12 @@ export function SettingsPage({
                   "connections",
                   Globe,
                 ],
-                
+                [
+                  "Kora Preferences",
+                  "Language, depth and tone of Kora's answers.",
+                  "kora",
+                  Sparkles,
+                ],
                 [
                   "Data & Privacy",
                   "Understand data categories and request eligible changes.",
@@ -741,15 +746,11 @@ export function SettingsPage({
           </div>
         ) : section === "kora" ? (
           <div className="nv-grid">
-            <Card title="Kora & Personal Brain">
-              <Toggle
-                label="Use confirmed personal memory"
-                description="Keep your private context available to Kora."
-                value={p.brainEnabled !== false}
-                onChange={() =>
-                  updatePref("brainEnabled", p.brainEnabled === false)
-                }
-              />
+            <Card title="Kora Preferences">
+              <p className="nv-caption">
+                Language, depth and tone of Kora&apos;s answers. HR has no
+                personal Brain: Kora keeps no employee memory between chats.
+              </p>
               <SettingsForm
                 key={JSON.stringify(p)}
                 prefs={p}
@@ -762,23 +763,19 @@ export function SettingsPage({
                   })
                 }
               />
-              <Button href="/assistant/brain">
-                <Brain size={13} />
-                Review personal memory
-              </Button>
             </Card>
             <Card title="Protected records">
               <p className="nv-caption">
-                Personal memory settings do not change Leads, Organizations,
-                offers, contracts, commission evidence, shared messages or
-                required learning history.
+                Kora preferences never widen your access. Member records,
+                candidates, requests and learning evidence stay with their
+                canonical owners.
               </p>
               <DetailRows
                 rows={[
-                  ["Assistant conversations", "Private"],
-                  ["Conversations", "Private to you"],
-                  ["Case records", "Canonical owners"],
-                  ["Kora actions", "Preview & explicit execution"],
+                  ["Assistant conversations", "Private to you"],
+                  ["Folders", "Private to you"],
+                  ["People records", "Canonical owners"],
+                  ["Kora actions", "Draft only; you confirm every change"],
                 ]}
               />
             </Card>
