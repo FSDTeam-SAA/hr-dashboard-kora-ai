@@ -1,4 +1,5 @@
 "use client";
+import { FitList } from "@/components/novya/fit";
 import { useState } from "react";
 import Link from "next/link";
 import { Button, DataState, Empty, Field, Badge } from "@/components/novya/ui";
@@ -51,7 +52,7 @@ function HelpHome() {
           error={q.error}
           retry={() => q.refetch()}
         >
-          <div className="hr-grid three">
+          <FitList className="hr-grid three" noun="articles">
             {rows.map((x) => (
               <Link
                 className="sa-panel"
@@ -66,7 +67,7 @@ function HelpHome() {
                 </small>
               </Link>
             ))}
-          </div>
+          </FitList>
           {!rows.length && (
             <Empty
               title="No matching published product help"

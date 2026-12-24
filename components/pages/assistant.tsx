@@ -1,4 +1,6 @@
 "use client";
+import { FitList, RowStrip } from "@/components/novya/fit";
+import { PageHead } from "@/components/novya/page-head";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -269,16 +271,17 @@ function Folders({ id }: { id?: string }) {
       ) || [];
   return (
     <div className="sa-page">
-      <div className="sa-head">
-        <div>
-          <h1>{id ? folder?.name || "Folder" : "Folders"}</h1>
-          <p>Organize your conversations and continue your HR work.</p>
-        </div>
-        <Button onClick={() => setEdit(null)}>
-          <Plus size={13} />
-          Create folder
-        </Button>
-      </div>
+      <PageHead
+        title={id ? folder?.name || "Folder" : "Folders"}
+        description="Organize your conversations and continue your HR work."
+        plus={false}
+        actions={
+          <Button onClick={() => setEdit(null)}>
+            <Plus size={13} />
+            Create folder
+          </Button>
+        }
+      />
       <label className="sa-search">
         <Search size={14} />
         <input
@@ -297,7 +300,7 @@ function Folders({ id }: { id?: string }) {
         }}
       >
         {!id && (
-          <div className="hr-grid three">
+          <RowStrip className="hr-grid three" noun="folders" minWidth={260}>
             {q.data?.map((f) => (
               <section className="sa-panel" key={f._id}>
                 <Link href={"/assistant/folders/" + f._id}>
@@ -315,10 +318,10 @@ function Folders({ id }: { id?: string }) {
                 </div>
               </section>
             ))}
-          </div>
+          </RowStrip>
         )}
         <h3>Recent conversations</h3>
-        <div className="hr-grid two">
+        <FitList className="hr-grid two" noun="conversations">
           {list.map((x) => (
             <Link
               className="sa-panel"
@@ -329,7 +332,7 @@ function Folders({ id }: { id?: string }) {
               <small>{date(x.updatedAt)}</small>
             </Link>
           ))}
-        </div>
+        </FitList>
         {!list.length && (
           <Empty
             title="No conversations yet"

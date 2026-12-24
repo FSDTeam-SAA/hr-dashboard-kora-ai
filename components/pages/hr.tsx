@@ -1,4 +1,5 @@
 "use client";
+import { FitList, FitTable, RowStrip, useTopbarHeading } from "@/components/novya/fit";
 import { useState, type ReactNode } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -94,6 +95,8 @@ export function HrHead({
   description: string;
   actions?: ReactNode;
 }) {
+  const moved = useTopbarHeading({ title, actions });
+  if (moved) return moved;
   return (
     <div className="sa-head">
       <div>
@@ -181,9 +184,6 @@ export function HrOverview({
         actions={
           <>
             <Badge>HR / People Operations</Badge>
-            <Button href="/tasks/new" ariaLabel="Create task">
-              <Plus size={15} />
-            </Button>
           </>
         }
       />
@@ -234,14 +234,14 @@ export function HrOverview({
                   <h3>Today</h3>
                   <Button href="/calendar">Open Calendar</Button>
                 </div>
-                {d.events.map((e) => (
+                <FitList noun="items">{d.events.map((e) => (
                   <Row
                     key={e._id}
                     title={e.title}
                     detail={date(e.startsAt) + " / " + time(e.startsAt)}
                     href="/calendar"
                   />
-                ))}
+                ))}</FitList>
                 {!d.events.length && (
                   <p className="nv-caption">
                     No upcoming events in your calendar.
@@ -268,7 +268,7 @@ export function HrOverview({
                   ]}
                 />
                 <h3>Priority HR work</h3>
-                {d.tasks.map((t) => (
+                <FitList noun="items">{d.tasks.map((t) => (
                   <Row
                     key={t._id}
                     title={t.title}
@@ -278,7 +278,7 @@ export function HrOverview({
                     status={t.status}
                     href={"/tasks/" + t._id}
                   />
-                ))}
+                ))}</FitList>
                 {!d.tasks.length && (
                   <Empty
                     title="You are up to date"
@@ -324,7 +324,7 @@ export function HrOverview({
             {(workspace || hub) && (
               <>
                 <h3>Workspace tools</h3>
-                <div className="hr-grid three">
+                <RowStrip className="hr-grid three hr-tools" noun="tools">
                   {(hub
                     ? peopleNav.slice(1)
                     : [
@@ -358,7 +358,7 @@ export function HrOverview({
                       <ArrowUpRight size={15} />
                     </Link>
                   ))}
-                </div>
+                </RowStrip>
               </>
             )}
             <p className="hr-source">
@@ -515,9 +515,7 @@ function PeopleDirectory({ purpose }: { purpose: string }) {
           error={q.error}
           retry={() => q.refetch()}
         >
-          <div className="hr-table-wrap">
-            <table className="hr-table">
-              <thead>
+          <FitTable className="hr-table-wrap" tableClassName="hr-table" head={<>
                 <tr>
                   <th>Name</th>
                   <th>Role</th>
@@ -525,8 +523,7 @@ function PeopleDirectory({ purpose }: { purpose: string }) {
                   <th>Manager</th>
                   <th>Status</th>
                 </tr>
-              </thead>
-              <tbody>
+              </>}>
                 {list.map((p) => (
                   <tr key={p._id}>
                     <td>
@@ -546,9 +543,7 @@ function PeopleDirectory({ purpose }: { purpose: string }) {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </FitTable>
           {!list.length && (
             <Empty
               title="No people in this scope"
@@ -736,7 +731,7 @@ function Departments({ id, purpose }: { id?: string; purpose: string }) {
         error={q.error}
         retry={() => q.refetch()}
       >
-        <div className="hr-grid three">
+        <FitList className="hr-grid three" noun="departments">
           {list.map((d) => (
             <Link
               className="sa-panel hr-tool"
@@ -756,7 +751,7 @@ function Departments({ id, purpose }: { id?: string; purpose: string }) {
               </p>
             </Link>
           ))}
-        </div>
+        </FitList>
         {id && (
           <section className="sa-panel">
             <h3>Team & ownership</h3>
@@ -836,14 +831,14 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
                 <dd>{c.source || "-"}</dd>
               </dl>
               <h3>Evaluation & interview plan</h3>
-              {c.interviews?.map((x, i) => (
+              <FitList noun="items">{c.interviews?.map((x, i) => (
                 <Row
                   key={i}
                   title={x.kind || "Interview"}
                   detail={`${date(x.at)} / ${x.interviewer}`}
                   status="recorded"
                 />
-              ))}
+              ))}</FitList>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -873,13 +868,13 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
             </section>
             <section className="sa-panel">
               <h3>Panel notes</h3>
-              {c.notes?.map((n, i) => (
+              <FitList noun="items">{c.notes?.map((n, i) => (
                 <Row
                   key={i}
                   title={n.text}
                   detail={`${n.by} / ${date(n.at)}`}
                 />
-              ))}
+              ))}</FitList>
               <p className="nv-caption">
                 Hiring outcomes require an explicit authorized panel decision.
                 AI does not rank candidates.
@@ -892,7 +887,7 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
           <>
             <section className="sa-panel">
               <h3>Hiring pipeline</h3>
-              <div className="hr-pipeline">
+              <div className="hr-pipeline fit-grow">
                 {["applied", "screen", "interview", "offer", "hired"].map(
                   (stage) => (
                     <div className="hr-stage" key={stage}>
@@ -918,9 +913,9 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
             <div className="hr-grid two">
               <section className="sa-panel">
                 <h3>Open roles</h3>
-                {jobs.data?.map((j) => (
+                <FitList noun="items">{jobs.data?.map((j) => (
                   <Row key={j._id} title={j.title} status={j.status} />
-                ))}
+                ))}</FitList>
                 {!jobs.data?.length && (
                   <p className="nv-caption">
                     No requisitions assigned for this purpose.
@@ -1061,14 +1056,14 @@ function Journeys({ id, purpose }: { id?: string; purpose: string }) {
               <div className="hr-progress">
                 <i style={{ width: j.progress + "%" }} />
               </div>
-              {(j.tasks || []).map((t) => (
+              <FitList noun="items">{(j.tasks || []).map((t) => (
                 <Row
                   key={t._id}
                   title={t.label}
                   detail={`${t.owner || "Unassigned"} / ${date(t.dueDate)}`}
                   status={t.done ? "completed" : "pending"}
                 />
-              ))}
+              ))}</FitList>
             </section>
             <section className="sa-panel">
               <h3>Journey details</h3>
@@ -1128,7 +1123,7 @@ function Journeys({ id, purpose }: { id?: string; purpose: string }) {
             />
             <section className="sa-panel">
               <h3>Active journeys</h3>
-              {rows.map((j) => (
+              <FitList noun="items">{rows.map((j) => (
                 <Row
                   key={j._id}
                   title={j.member_id?.name || "Member journey"}
@@ -1136,7 +1131,7 @@ function Journeys({ id, purpose }: { id?: string; purpose: string }) {
                   href={peoplePurposeHref("/workspace/onboarding/" + j._id, purpose)}
                   status={j.status}
                 />
-              ))}
+              ))}</FitList>
               {!rows.length && <Empty title="No journeys in this scope" />}
             </section>
           </>
@@ -1305,7 +1300,7 @@ function Requests({ id, purpose }: { id?: string; purpose: string }) {
         ) : (
           <section className="sa-panel">
             <h3>HR requests</h3>
-            {q.data?.map((x) => (
+            <FitList noun="items">{q.data?.map((x) => (
               <Row
                 key={x._id}
                 title={x.title}
@@ -1313,7 +1308,7 @@ function Requests({ id, purpose }: { id?: string; purpose: string }) {
                 status={x.approval_id?.status || x.status}
                 href={"/workspace/requests/" + x._id}
               />
-            ))}
+            ))}</FitList>
             {!q.data?.length && <Empty title="No requests yet" />}
           </section>
         )}
@@ -1356,9 +1351,7 @@ function Absences({ purpose }: { purpose: string }) {
           error={q.error}
           retry={() => q.refetch()}
         >
-          <div className="hr-table-wrap">
-            <table className="hr-table">
-              <thead>
+          <FitTable className="hr-table-wrap" tableClassName="hr-table" head={<>
                 <tr>
                   <th>Member</th>
                   <th>Absence</th>
@@ -1367,8 +1360,7 @@ function Absences({ purpose }: { purpose: string }) {
                   <th>Days</th>
                   <th>Status</th>
                 </tr>
-              </thead>
-              <tbody>
+              </>}>
                 {q.data?.map((a) => (
                   <tr key={a._id}>
                     <td>{a.member_id?.name}</td>
@@ -1381,9 +1373,7 @@ function Absences({ purpose }: { purpose: string }) {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </FitTable>
           {!q.data?.length && <Empty title="No absences in this scope" />}
         </DataState>
       </section>
@@ -1521,14 +1511,14 @@ function Reviews({ id, purpose }: { id?: string; purpose: string }) {
         ) : (
           <section className="sa-panel">
             <h3>Active reviews</h3>
-            {q.data?.map((r) => (
+            <FitList noun="items">{q.data?.map((r) => (
               <Row
                 key={r._id}
                 title={`${r.period} / ${r.member_id?.name || "Member"}`}
                 status={r.status}
                 href={"/workspace/performance/" + r._id}
               />
-            ))}
+            ))}</FitList>
             {!q.data?.length && (
               <Empty title="No reviews in this purpose and scope" />
             )}
@@ -1560,9 +1550,9 @@ function Roles({ purpose }: { purpose: string }) {
             error={q.error}
             retry={() => q.refetch()}
           >
-            {q.data?.map((r) => (
+            <FitList noun="items">{q.data?.map((r) => (
               <Row key={r._id} title={r.name} detail={r.description} />
-            ))}
+            ))}</FitList>
             {!q.data?.length && <Empty title="No roles in this scope" />}
           </DataState>
         </section>

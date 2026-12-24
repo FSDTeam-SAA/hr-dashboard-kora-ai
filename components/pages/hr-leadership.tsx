@@ -1,4 +1,5 @@
 "use client";
+import { FitList, FitTable } from "@/components/novya/fit";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -72,9 +73,7 @@ export function CoveragePage() {
         />
         <section className="sa-panel">
           <h3>Coverage & ownership</h3>
-          <div className="hr-table-wrap">
-            <table className="hr-table">
-              <thead>
+          <FitTable className="hr-table-wrap" tableClassName="hr-table" head={<>
                 <tr>
                   <th>Workstream</th>
                   <th>Primary owner</th>
@@ -83,8 +82,7 @@ export function CoveragePage() {
                   <th>To</th>
                   <th>Status</th>
                 </tr>
-              </thead>
-              <tbody>
+              </>}>
                 {q.data?.map((c) => (
                   <tr key={c._id}>
                     <td>{c.name}</td>
@@ -103,9 +101,7 @@ export function CoveragePage() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </FitTable>
           {!q.data?.length && <Empty title="No coverage assignments yet" />}
         </section>
       </DataState>
@@ -234,7 +230,7 @@ export function CoachingPage() {
         />
         <section className="sa-panel">
           <h3>Quality & development</h3>
-          {q.data?.map((c) => (
+          <FitList noun="items">{q.data?.map((c) => (
             <div className="hr-list-row" key={c._id}>
               <div>
                 <strong>{c.goal}</strong>
@@ -259,7 +255,7 @@ export function CoachingPage() {
                 {c.status === "open" ? "Complete" : "Reopen"}
               </Button>
             </div>
-          ))}
+          ))}</FitList>
           {!q.data?.length && <Empty title="No coaching goals yet" />}
         </section>
       </DataState>
@@ -327,7 +323,7 @@ export function HrReviewsPage() {
       >
         <section className="sa-panel">
           <h3>Work review board</h3>
-          <div className="hr-pipeline">
+          <div className="hr-pipeline fit-grow">
             {["todo", "in_progress", "blocked", "deferred", "done"].map((s) => (
               <div className="hr-stage" key={s}>
                 <h3>{label(s)}</h3>

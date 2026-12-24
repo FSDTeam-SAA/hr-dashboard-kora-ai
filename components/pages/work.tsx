@@ -1,4 +1,5 @@
 "use client";
+import { FitList, useTopbarHeading } from "@/components/novya/fit";
 // HR personal and assigned tasks (design p23–p25, p92–p95).
 import { useKora } from "@/components/novya/kora";
 import { Button, DataState, Empty, Field, Modal } from "@/components/novya/ui";
@@ -17,6 +18,8 @@ const nameOf = (p: Person) => (p && typeof p === "object" ? p.name : "");
 const S = (v: unknown) => String(v ?? "");
 
 function Head({ title, description, actions, crumb }: { title: string; description: string; actions?: ReactNode; crumb?: ReactNode }) {
+  const moved = useTopbarHeading({ title, actions, backNode: crumb });
+  if (moved) return moved;
   return (
     <div className="sa-head">
       <div>{crumb}<h1>{title}</h1><p>{description}</p></div>
@@ -82,12 +85,12 @@ function MyTasks({ mine }: { mine: boolean }) {
             {view === "today" ? (
               <>
                 <h3 className="sw-h3">Today</h3><p className="sw-sub">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · {today.length} open tasks</p>
-                <div className="sw-tasks">{today.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}{!today.length && <p className="nv-caption">Nothing due today.</p>}</div>
-                <h3 className="sw-h3" style={{ marginTop: 22 }}>Upcoming</h3>
-                <div className="sw-tasks">{upcoming.slice(0, 6).map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}</div>
+                <FitList className="sw-tasks" noun="tasks">{today.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}</FitList>{!today.length && <p className="nv-caption">Nothing due today.</p>}
+                <h3 className="sw-h3 sw-h3-gap">Upcoming</h3>
+                <FitList className="sw-tasks" noun="tasks">{upcoming.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}</FitList>
               </>
             ) : (
-              <div className="sw-tasks">{list.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}{!list.length && <Empty title="No tasks" description="Create a task or ask Kora to plan one." />}</div>
+              <><FitList className="sw-tasks" noun="tasks">{list.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}</FitList>{!list.length && <Empty title="No tasks" description="Create a task or ask Kora to plan one." />}</>
             )}
           </section>
           <aside className="sw-stack">

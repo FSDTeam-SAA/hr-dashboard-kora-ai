@@ -188,7 +188,7 @@
 }
 
 /* ---------- Typography + nav rhythm tuned to the design ---------- */
-body { font-family: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif !important; letter-spacing: -0.005em; }
+body { font-family: var(--font-inter, Inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif !important; letter-spacing: -0.005em; }
 .nv-sidebar nav .nv-nav-link { padding: 12px 12px; margin: 3px 0; font-size: 12.5px; }
 .nv-sidebar { padding: 26px 18px 18px; }
 .nv-brand { font-size: 22px; letter-spacing: 6px; margin-bottom: 24px; }

@@ -1,4 +1,5 @@
 "use client";
+import { FitList } from "@/components/novya/fit";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -117,7 +118,7 @@ export function HrApprovalsPage() {
       >
         <section className="sa-panel">
           <h3>People proposal review queue</h3>
-          {q.data?.map((p) => (
+          <FitList noun="items">{q.data?.map((p) => (
             <button
               className="hr-list-row"
               key={p._id}
@@ -131,7 +132,7 @@ export function HrApprovalsPage() {
               </div>
               <Badge>{p.approval_id?.status || "pending"}</Badge>
             </button>
-          ))}
+          ))}</FitList>
           {!q.data?.length && (
             <Empty
               title="No delegated reviews in scope"

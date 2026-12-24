@@ -34,7 +34,7 @@ import {
   titleFor,
   type NavItem,
 } from "./nav";
-import { Avatar, Badge, Button, Empty, Modal, SearchBox } from "./ui";
+import { Avatar, Badge, Button, Empty, HeaderTitleContext, Modal, SearchBox } from "./ui";
 
 type SearchHit = {
   _id: string;
@@ -223,7 +223,12 @@ export function HrShell({ children }: { children: ReactNode }) {
             >
               <Menu size={18} />
             </button>
-            <strong>{title}</strong>
+            <div className="nv-header-title">
+              <span id="nv-back-slot" className="nv-back-slot" />
+              <strong>{title}</strong>
+              <span id="nv-crumb-slot" className="nv-crumb-slot" />
+            </div>
+            <div id="nv-topbar-actions" className="nv-topbar-actions" />
             <div className="nv-header-actions">
               <PlusMenu
                 onCreate={() => router.push("/tasks/new")}
@@ -308,7 +313,9 @@ export function HrShell({ children }: { children: ReactNode }) {
                 description="This view is available to your HR Team Lead."
               />
             ) : (
-              children
+              <HeaderTitleContext.Provider value={title}>
+                {children}
+              </HeaderTitleContext.Provider>
             )}
           </main>
         </div>

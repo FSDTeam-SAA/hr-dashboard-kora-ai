@@ -7,6 +7,8 @@ import "./assistant.css";
 import "./learn.css";
 import "./ops.css";
 import "./hr.css";
+import "./fit.css";
+import "./overlays.css";
 import { Providers } from "@/components/providers";
 
 

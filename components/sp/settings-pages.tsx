@@ -746,7 +746,7 @@ export function SettingsPage({
           </div>
         ) : section === "kora" ? (
           <div className="nv-grid">
-            <Card title="Kora Preferences">
+            <Card title="Style & language">
               <p className="nv-caption">
                 Language, depth and tone of Kora&apos;s answers. HR has no
                 personal Brain: Kora keeps no employee memory between chats.

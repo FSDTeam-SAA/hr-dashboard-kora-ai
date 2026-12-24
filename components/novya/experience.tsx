@@ -1,4 +1,5 @@
 "use client";
+import { FitList, FitTable } from "@/components/novya/fit";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
@@ -247,9 +248,7 @@ function TeamView({
               error={week.error}
               retry={() => week.refetch()}
             >
-              <div className="hr-table-wrap">
-                <table className="hr-table hr-week">
-                  <thead>
+              <FitTable className="hr-table-wrap" tableClassName="hr-table hr-week" head={<>
                     <tr>
                       <th>HR specialist</th>
                       {week.data?.members[0]?.days.map((d) => (
@@ -261,8 +260,7 @@ function TeamView({
                         </th>
                       ))}
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {week.data?.members.map((m) => (
                       <tr key={m.user_id}>
                         <td>{m.name}</td>
@@ -283,9 +281,7 @@ function TeamView({
                         ))}
                       </tr>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </FitTable>
             </DataState>
           </section>
         ) : (
@@ -305,7 +301,7 @@ function TeamView({
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
               />
-              {members.map((m) => (
+              <FitList noun="items">{members.map((m) => (
                 <Link
                   className="hr-list-row"
                   key={m._id}
@@ -327,7 +323,7 @@ function TeamView({
                     open tasks
                   </small>
                 </Link>
-              ))}
+              ))}</FitList>
               {id &&
                 day &&
                 tasks.map((t) => (
@@ -352,7 +348,7 @@ function TeamView({
                     ? "Delegated review boundaries"
                     : "Assigned work"}
               </h3>
-              {tasks.slice(0, 12).map((t) => (
+              <FitList noun="items">{tasks.map((t) => (
                 <Link
                   className="hr-list-row"
                   key={t._id}
@@ -366,7 +362,7 @@ function TeamView({
                   </div>
                   <Badge>{t.status}</Badge>
                 </Link>
-              ))}
+              ))}</FitList>
               {!tasks.length && (
                 <p className="nv-caption">No shared tasks in this scope.</p>
               )}
@@ -462,7 +458,7 @@ function Workflows({ id }: { id?: string }) {
         ) : (
           <>
             <h3>People operations</h3>
-            <div className="hr-grid three">
+            <FitList className="hr-grid three" noun="workflows">
               {q.data?.templates.map((t) => (
                 <button
                   key={t.key}
@@ -474,10 +470,10 @@ function Workflows({ id }: { id?: string }) {
                   <small>Start guided workflow</small>
                 </button>
               ))}
-            </div>
+            </FitList>
             <section className="sa-panel">
               <h3>Recent workflows</h3>
-              {q.data?.runs.map((f) => (
+              <FitList noun="items">{q.data?.runs.map((f) => (
                 <Link
                   className="hr-list-row"
                   href={"/workflows/" + f._id}
@@ -491,7 +487,7 @@ function Workflows({ id }: { id?: string }) {
                   </div>
                   <Badge>{f.status}</Badge>
                 </Link>
-              ))}
+              ))}</FitList>
               {!q.data?.runs.length && <Empty title="No workflow runs yet" />}
             </section>
           </>
@@ -619,7 +615,7 @@ function TeamLearning({ id }: { id?: string }) {
         />
         <section className="sa-panel">
           <h3>Learning compliance</h3>
-          {rows.map((x) => (
+          <FitList noun="items">{rows.map((x) => (
             <Link
               key={x._id}
               className="hr-list-row"
@@ -638,7 +634,7 @@ function TeamLearning({ id }: { id?: string }) {
                   : ""}
               </small>
             </Link>
-          ))}
+          ))}</FitList>
           {!rows.length && <Empty title="No learning assignments in scope" />}
         </section>
       </DataState>
