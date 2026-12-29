@@ -64,6 +64,7 @@ function QueryCacheKeeper({ client }: { client: QueryClient }) {
   useLayoutEffect(() => {
     if (restored.current) return;
     restored.current = true;
+    // Restored rows show at once but are marked stale, so a reload always fetches fresh data.
     if (savedQueryUser()) restoreQueries(client);
   }, [client]);
 

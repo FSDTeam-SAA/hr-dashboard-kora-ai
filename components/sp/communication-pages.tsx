@@ -165,6 +165,7 @@ export function CalendarPage() {
           onChange={setView}
         />
         <Button
+          ariaLabel="Previous period"
           onClick={() =>
             setCurrent(
               view === "Month"
@@ -179,6 +180,7 @@ export function CalendarPage() {
           {format(current, view === "Day" ? "EEE, dd MMM yyyy" : "MMMM yyyy")}
         </span>
         <Button
+          ariaLabel="Next period"
           onClick={() =>
             setCurrent(
               view === "Month"
@@ -767,6 +769,7 @@ export function InboxPage() {
         open={compose}
         onClose={() => setCompose(false)}
         title="New conversation"
+        submit="Send"
         onSubmit={async (b) => {
           const t = await m.mutateAsync({ path: "/threads", body: b });
           setSelectedId(t._id);

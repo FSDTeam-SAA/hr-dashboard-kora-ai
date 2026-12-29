@@ -80,6 +80,12 @@ const isExpiredJwt = (token: string) => {
 };
 
 api.interceptors.request.use(async (config) => {
+  // With the JSON default in place axios would serialise a FormData body to JSON and drop the file.
+  if (config.data instanceof FormData) {
+    config.headers.setContentType(false);
+    config.timeout = 120000;
+  }
+
   if (isPublicApiRequest(config.url)) {
     return config;
   }

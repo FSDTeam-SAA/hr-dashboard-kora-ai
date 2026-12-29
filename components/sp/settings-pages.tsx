@@ -987,6 +987,7 @@ function SettingsForm({
     digest: ["daily", "weekly", "off"],
     koraStyle: ["concise", "balanced", "detailed"],
     language: ["English", "Deutsch", "বাংলা"],
+    timezone: Intl.supportedValuesOf("timeZone"),
   };
   return (
     <form
@@ -1023,7 +1024,13 @@ function SettingsForm({
                     ? "textarea"
                     : "text"
             }
-            options={options[f]?.map((v) => ({ value: v, label: label(v) }))}
+            options={
+              options[f] &&
+              // Keep a saved value the list lacks (such as UTC), so saving does not blank it.
+              [...new Set([String(prefs[f] ?? ""), ...options[f]])]
+                .filter(Boolean)
+                .map((v) => ({ value: v, label: label(v) }))
+            }
           />
         ))}
       </div>

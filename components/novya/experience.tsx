@@ -18,7 +18,6 @@ import {
   date,
   type SupportContext,
 } from "@/lib/support";
-import { label } from "@/lib/format";
 import { HrHelpCenter as HelpCenter } from "@/components/pages/hr-help";
 import { HrApprovalsPage } from "@/components/pages/hr-actions";
 import {
@@ -26,7 +25,14 @@ import {
   CoachingPage,
   HrReviewsPage,
 } from "@/components/pages/hr-leadership";
-import { HrOverview, PeopleHub, HrHead, Stats } from "@/components/pages/hr";
+import {
+  HrOverview,
+  PeopleHub,
+  HrHead,
+  Stats,
+  Facts,
+} from "@/components/pages/hr";
+import { PEOPLE_PURPOSES } from "@/lib/people-purpose";
 import { AssistantPage } from "@/components/pages/assistant";
 import { LearnPage } from "@/components/pages/learn";
 import { TasksPage, CreateTask } from "@/components/pages/work";
@@ -156,6 +162,8 @@ function HeadOfPeople({
   if (section === "reviews") return <HrReviewsPage />;
   return <TeamView section={section} id={id} day={day} />;
 }
+// Calendar day in the viewer's time zone, as YYYY-MM-DD.
+const localDay = (value: string) => new Date(value).toLocaleDateString("en-CA");
 function TeamView({
   section,
   id,
@@ -167,6 +175,13 @@ function TeamView({
 }) {
   const q = useSupport<Team>("/team"),
     ctx = useSupport<SupportContext>("/context");
+  // Weeks away from the current one in the team grid.
+  const [offset, setOffset] = useState(0);
+  const monday = new Date();
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(
+    monday.getDate() - ((monday.getDay() + 6) % 7) + offset * 7,
+  );
   const week = useSupport<{
     from: string;
     members: {
@@ -174,7 +189,10 @@ function TeamView({
       name: string;
       days: { date: string; total: number; open: number; done: number }[];
     }[];
-  }>("/tasks/week", section === "tasks" && !id);
+  }>(
+    "/tasks/week?from=" + monday.toISOString(),
+    section === "tasks" && !id,
+  );
   const [term, setTerm] = useState("");
   const members =
     q.data?.members.filter(
@@ -195,14 +213,14 @@ function TeamView({
     q.data?.tasks.filter(
       (t) =>
         (!id || t.assignee_id?._id === id) &&
-        (!day || t.dueDate?.slice(0, 10) === day),
+        (!day || (t.dueDate && localDay(t.dueDate) === day)),
     ) || [];
   return (
     <div className="sa-page">
       <HrHead
         title={
           id
-            ? `${members[0]?.name || "HR specialist"}${day ? " / " + date(day) : ""}`
+            ? `${members[0]?.name || tasks[0]?.assignee_id?.name || ctx.data?.name || "HR specialist"}${day ? " / " + date(day) : ""}`
             : titles[section || ""] || "Head of People"
         }
         description="Direct HR-team coordination, workload and evidence-linked follow-up."
@@ -242,6 +260,13 @@ function TeamView({
             <div className="sa-toolbar">
               <Button href="/tasks">My Tasks</Button>
               <Badge>Team View</Badge>
+              <Button onClick={() => setOffset(offset - 1)}>
+                Previous week
+              </Button>
+              <Button onClick={() => setOffset(0)} disabled={!offset}>
+                This week
+              </Button>
+              <Button onClick={() => setOffset(offset + 1)}>Next week</Button>
             </div>
             <DataState
               pending={week.isPending}
@@ -271,7 +296,7 @@ function TeamView({
                                 "/team/tasks/" +
                                 m.user_id +
                                 "?date=" +
-                                d.date.slice(0, 10)
+                                localDay(d.date)
                               }
                             >
                               <b>{d.total}</b>
@@ -336,7 +361,7 @@ function TeamView({
                     <Badge>{t.status}</Badge>
                   </Link>
                 ))}
-              {!members.length && (
+              {!members.length && !(id && day) && (
                 <Empty title="No direct HR reports in this scope" />
               )}
             </section>
@@ -395,6 +420,8 @@ type Flow = {
   approval_id?: { _id: string; status: string };
   createdAt: string;
 };
+const purposeName = (value?: string) =>
+  PEOPLE_PURPOSES.find((p) => p.value === value)?.label || value;
 function Workflows({ id }: { id?: string }) {
   const router = useRouter();
   const q = useSupport<{
@@ -403,7 +430,8 @@ function Workflows({ id }: { id?: string }) {
     }>("/people-workflows"),
     m = useSupportMutation<Flow>();
   const [template, setTemplate] = useState<string>(),
-    [preview, setPreview] = useState<Record<string, FormDataEntryValue>>();
+    [preview, setPreview] = useState<Record<string, FormDataEntryValue>>(),
+    [draft, setDraft] = useState<Record<string, FormDataEntryValue>>({});
   const flow = q.data?.runs.find((f) => f._id === id),
     people = useSupport<{ _id: string; name: string }[]>("/people");
   return (
@@ -422,8 +450,12 @@ function Workflows({ id }: { id?: string }) {
             <section className="sa-panel">
               <h3>Request context</h3>
               <p>{flow.input.description}</p>
-              <p>Purpose: {flow.input.purpose}</p>
-              <p>Member reference: {flow.input.member_id}</p>
+              <p>Purpose: {purposeName(flow.input.purpose)}</p>
+              <p>
+                Member:{" "}
+                {people.data?.find((p) => p._id === flow.input.member_id)
+                  ?.name || "Outside your current directory scope"}
+              </p>
               <p>Workflow reference: {flow.run_code}</p>
               <Badge>{flow.status}</Badge>
               {flow.status === "draft" && (
@@ -498,19 +530,19 @@ function Workflows({ id }: { id?: string }) {
         onClose={() => {
           setTemplate(undefined);
           setPreview(undefined);
+          setDraft({});
         }}
         title={preview ? "Review workflow" : "Start people workflow"}
       >
         {preview ? (
           <>
-            <dl className="hr-facts">
-              {Object.entries(preview).map(([k, v]) => (
-                <div className="hr-fact" key={k}>
-                  <dt>{label(k)}</dt>
-                  <dd>{String(v)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Facts
+              data={preview}
+              names={Object.fromEntries([
+                ...PEOPLE_PURPOSES.map((x) => [x.value, x.label]),
+                ...(people.data || []).map((p) => [p._id, p.name]),
+              ])}
+            />
             <Button
               primary
               disabled={m.isPending}
@@ -522,6 +554,7 @@ function Workflows({ id }: { id?: string }) {
                   });
                   setTemplate(undefined);
                   setPreview(undefined);
+                  setDraft({});
                   router.push("/workflows/" + f._id);
                 } catch {
                   /* The mutation displays the server error. Keep this state available for correction or retry. */
@@ -529,18 +562,22 @@ function Workflows({ id }: { id?: string }) {
               }}
             >
               Create draft
-            </Button>
+            </Button>{" "}
+            <Button onClick={() => setPreview(undefined)}>Back</Button>
           </>
         ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setPreview(Object.fromEntries(new FormData(e.currentTarget)));
+              const data = Object.fromEntries(new FormData(e.currentTarget));
+              setDraft(data);
+              setPreview(data);
             }}
           >
             <Field
               name="member_id"
               label="Member"
+              defaultValue={String(draft.member_id || "")}
               required
               options={(people.data || []).map((p) => ({
                 value: p._id,
@@ -551,12 +588,17 @@ function Workflows({ id }: { id?: string }) {
               name="purpose"
               label="Purpose"
               required
-              defaultValue="people_operations"
+              options={PEOPLE_PURPOSES.map((x) => ({
+                value: x.value,
+                label: x.label,
+              }))}
+              defaultValue={String(draft.purpose || "people_operations")}
             />
             <Field
               name="description"
               label="Required outcome, dates and evidence"
               type="textarea"
+              defaultValue={String(draft.description || "")}
               required
             />
             <Button type="submit">Preview draft</Button>

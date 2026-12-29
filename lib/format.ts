@@ -13,4 +13,5 @@ export function errorMessage(e: unknown) {
 export const label = (s?: string) =>
   String(s || "—")
     .replaceAll("_", " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\bHr\b/g, "HR");

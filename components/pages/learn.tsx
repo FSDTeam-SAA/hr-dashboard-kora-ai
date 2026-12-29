@@ -173,6 +173,7 @@ function Overview() {
                 );
               })}
             </FitList>
+            {!recommended.length && <p className="nv-caption">No other courses to recommend right now.</p>}
             <Link className="sl-more" href="/learn/courses">Browse all courses <ArrowRight size={12} /></Link>
           </section>
         </div>
@@ -325,11 +326,16 @@ function CourseCard({ c, a, onOpen }: { c: Course; a?: Assignment; onOpen: () =>
 }
 
 function CoursesView() {
-  const { courses, byCourse } = useLearnData();
+  const { courses, byCourse, list: assigned } = useLearnData();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [f, setF] = useState("All");
-  const all = asArray<Course>(courses.data).filter((c) => c.title.toLowerCase().includes(q.toLowerCase()));
+  // An assigned course stays listed even when it is not published for the HR audience.
+  const published = asArray<Course>(courses.data);
+  const all = [
+    ...published,
+    ...assigned.map((a) => a.course_id).filter((c) => !published.some((x) => x._id === c._id)),
+  ].filter((c) => c.title.toLowerCase().includes(q.toLowerCase()));
   const required = all.filter((c) => byCourse.get(c._id)?.required && byCourse.get(c._id)?.state !== "completed");
   const continuing = all.filter((c) => { const a = byCourse.get(c._id); return a && !a.required && a.state !== "completed" && a.state !== "not_started"; });
   const recommended = all.filter((c) => !byCourse.get(c._id));
@@ -646,8 +652,7 @@ function ProgressView() {
   const required = list.filter((a) => a.required && a.state !== "completed");
   const overall = list.length ? Math.round(list.reduce((n, a) => n + pct(a), 0) / list.length) : 0;
   const learned = list.reduce((n, a) => n + a.completedLessons.length * MIN_PER_LESSON, 0);
-  const skills: [string, number][] = [["Product knowledge", 82], ["De-escalation", 74], ["Compliance", 68], ["Case handover", 61]];
-  const courseTitle = (key: string) => asArray<Course>(courses.data).find((c) => c.courseKey === key)?.title || label(key.replace(/^support-/, ""));
+  const courseTitle = (key: string) => [...asArray<Course>(courses.data), ...list.map((x) => x.course_id)].find((c) => c.courseKey === key)?.title || label(key.replace(/^support-/, ""));
   return (
     <div className="sl-page">
       <Hero title="My Progress" description="Your completed learning, certificates and current development progress." />
@@ -672,11 +677,7 @@ function ProgressView() {
         </section>
         <section className="sl-card">
           <h3>Skill development</h3>
-          <div className="sl-list">
-            {skills.map(([s, v]) => (
-              <div key={s} className="sl-skill"><div><span>{s}</span><em>{v}%</em></div><Bar value={v} tone={s === "Compliance" || s === "Case handover" ? "green" : ""} /></div>
-            ))}
-          </div>
+          <p className="nv-caption">No skill assessments recorded yet.</p>
         </section>
         <section className="sl-card">
           <h3>Recent completions</h3>

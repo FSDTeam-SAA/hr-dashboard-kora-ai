@@ -2,6 +2,7 @@
 import { FitList } from "@/components/novya/fit";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import {
   Button,
   Field,
@@ -16,13 +17,15 @@ import {
   date,
   type SupportContext,
 } from "@/lib/support";
-import { HrHead } from "./hr";
+import { Facts, HrHead } from "./hr";
 import { label } from "@/lib/format";
+import { PEOPLE_PURPOSES } from "@/lib/people-purpose";
 export function AddEmployee() {
   const m = useSupportMutation<{ _id: string }>(),
     router = useRouter();
   const [open, setOpen] = useState(false),
-    [draft, setDraft] = useState<Record<string, FormDataEntryValue>>();
+    [draft, setDraft] = useState<Record<string, FormDataEntryValue>>({}),
+    [review, setReview] = useState(false);
   return (
     <>
       <Button onClick={() => setOpen(true)}>Add employee</Button>
@@ -30,21 +33,15 @@ export function AddEmployee() {
         open={open}
         onClose={() => {
           setOpen(false);
-          setDraft(undefined);
+          setReview(false);
+          setDraft({});
         }}
-        title={draft ? "Review employee record" : "Add employee"}
+        title={review ? "Review employee record" : "Add employee"}
         description="Create a workforce record. Login invitation and privileged access require their own authorized workflow."
       >
-        {draft ? (
+        {review ? (
           <>
-            <dl className="hr-facts">
-              {Object.entries(draft).map(([k, v]) => (
-                <div className="hr-fact" key={k}>
-                  <dt>{label(k)}</dt>
-                  <dd>{String(v)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Facts data={draft} />
             <Button
               primary
               disabled={m.isPending}
@@ -55,6 +52,8 @@ export function AddEmployee() {
                     body: draft,
                   });
                   setOpen(false);
+                  setReview(false);
+                  setDraft({});
                   router.push("/workspace/people/" + p._id);
                 } catch {
                   /* Server error is displayed by the mutation. */
@@ -62,21 +61,24 @@ export function AddEmployee() {
               }}
             >
               Create workforce record
-            </Button>
+            </Button>{" "}
+            <Button onClick={() => setReview(false)}>Back</Button>
           </>
         ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
               setDraft(Object.fromEntries(new FormData(e.currentTarget)));
+              setReview(true);
             }}
           >
-            <Field name="name" label="Full name" required />
-            <Field name="email" label="Work email" type="email" required />
-            <Field name="title" label="Job title" required />
-            <Field name="startDate" label="Proposed start date" type="date" />
+            <Field name="name" defaultValue={String(draft.name || "")} label="Full name" required />
+            <Field name="email" defaultValue={String(draft.email || "")} label="Work email" type="email" required />
+            <Field name="title" defaultValue={String(draft.title || "")} label="Job title" required />
+            <Field name="startDate" defaultValue={String(draft.startDate || "")} label="Proposed start date" type="date" />
             <Field
               name="workModel"
+              defaultValue={String(draft.workModel || "")}
               label="Work model"
               options={["Remote", "Hybrid", "On-site"].map((x) => ({
                 value: x,
@@ -99,12 +101,15 @@ export function HrApprovalsPage() {
     purpose: string;
     member_id?: { name: string };
     createdAt: string;
+    owner_id?: string;
     approval_id?: { status: string };
   };
   const q = useSupport<Proposal[]>("/team/approvals"),
     ctx = useSupport<SupportContext>("/context"),
-    m = useSupportMutation();
+    m = useSupportMutation(),
+    { data: session } = useSession();
   const [proposal, setProposal] = useState<Proposal>();
+  const own = !!proposal && proposal.owner_id === session?.user?._id;
   return (
     <div className="sa-page">
       <HrHead
@@ -147,7 +152,11 @@ export function HrApprovalsPage() {
         title={proposal?.title || "Review proposal"}
       >
         <p>{proposal?.description}</p>
-        <p className="nv-caption">Purpose: {proposal?.purpose}</p>
+        <p className="nv-caption">
+          Purpose:{" "}
+          {PEOPLE_PURPOSES.find((x) => x.value === proposal?.purpose)?.label ||
+            proposal?.purpose}
+        </p>
         <p>
           Approval records the review outcome. The owning domain must return
           verified execution separately.
@@ -157,7 +166,13 @@ export function HrApprovalsPage() {
             Access requests are decided by Admin / Security, not in this queue.
           </p>
         )}
-        {ctx.data?.permissions.includes("people.requests.decide") &&
+        {own && proposal?.approval_id?.status === "pending" && (
+          <p className="nv-caption">
+            You submitted this request. An independent reviewer must decide it.
+          </p>
+        )}
+        {!own &&
+          ctx.data?.permissions.includes("people.requests.decide") &&
           proposal?.kind !== "access" &&
           proposal?.approval_id?.status === "pending" && (
             <form

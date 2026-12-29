@@ -120,6 +120,31 @@ export function Stats({ items }: { items: [string, ReactNode, string?][] }) {
     </div>
   );
 }
+// Confirm-step summary: shows the chosen names instead of raw ids and field keys.
+export function Facts({
+  data,
+  names = {},
+}: {
+  data: Record<string, FormDataEntryValue>;
+  names?: Record<string, string>;
+}) {
+  return (
+    <dl className="hr-facts">
+      {Object.entries(data).map(([k, v]) => (
+        <div className="hr-fact" key={k}>
+          <dt>
+            {label(k.replace(/_id$/, "").replace(/([a-z])([A-Z])/g, "$1 $2"))}
+          </dt>
+          <dd>
+            {names[String(v)] ||
+              String(v).replace(/^(\d{4}-\d\d-\d\d)T/, "$1 ") ||
+              "Not set"}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 function Row({
   title,
   detail,
@@ -611,7 +636,11 @@ function MemberDetail({
                       ? "Absences"
                       : tab === "performance"
                         ? "Performance"
-                        : "Employment"}
+                        : tab === "compensation"
+                          ? "Compensation"
+                          : tab === "activity"
+                            ? "Activity"
+                            : "Employment"}
               </h3>
               <dl className="hr-facts">
                 <dt>Work name</dt>
@@ -629,7 +658,7 @@ function MemberDetail({
                 {p.compensation &&
                   Object.entries(p.compensation).map(([key, value]) => (
                     <div className="hr-fact" key={key}>
-                      <dt>{label(key)}</dt>
+                      <dt>{label(key.replace(/([a-z])([A-Z])/g, "$1 $2"))}</dt>
                       <dd>{String(value)}</dd>
                     </div>
                   ))}
@@ -842,6 +871,7 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
+                  const form = e.currentTarget;
                   try {
                     await m.mutateAsync({
                       path: "/candidates/" + id + "/notes",
@@ -849,6 +879,7 @@ function Recruiting({ id, purpose }: { id?: string; purpose: string }) {
                       headers: { "X-People-Purpose": purpose },
                     });
                     setNote("");
+                    form.reset();
                     q.refetch();
                   } catch {
                     /* Keep the draft when the server rejects the write. */
@@ -1140,6 +1171,16 @@ function Journeys({ id, purpose }: { id?: string; purpose: string }) {
     </>
   );
 }
+const REQUEST_KINDS = [
+  "role_change",
+  "employment_change",
+  "compensation",
+  "access",
+  "document",
+  "other",
+];
+const purposeLabel = (value?: string) =>
+  PURPOSES.find((p) => p.value === value)?.label || value;
 function Requests({ id, purpose }: { id?: string; purpose: string }) {
   const router = useRouter();
   const q = useSupport<Request[]>("/people-requests"),
@@ -1175,20 +1216,14 @@ function Requests({ id, purpose }: { id?: string; purpose: string }) {
                 name="kind"
                 label="Request type"
                 required
-                options={[
-                  "role_change",
-                  "employment_change",
-                  "compensation",
-                  "access",
-                  "document",
-                  "other",
-                ].map((x) => ({ value: x, label: label(x) }))}
+                options={REQUEST_KINDS.map((x) => ({ value: x, label: label(x) }))}
               />
               <Field name="title" label="Title" required />
               <Field
                 name="purpose"
                 label="Purpose"
                 required
+                options={PURPOSES.map((x) => ({ value: x.value, label: x.label }))}
                 defaultValue={purpose}
               />
               <Field
@@ -1220,15 +1255,16 @@ function Requests({ id, purpose }: { id?: string; purpose: string }) {
           title="Confirm request"
           description="Review the member, purpose and exact proposed change."
         >
-          <dl className="hr-facts">
-            {preview &&
-              Object.entries(preview).map(([k, v]) => (
-                <div className="hr-fact" key={k}>
-                  <dt>{label(k)}</dt>
-                  <dd>{String(v)}</dd>
-                </div>
-              ))}
-          </dl>
+          {preview && (
+            <Facts
+              data={preview}
+              names={Object.fromEntries([
+                ...REQUEST_KINDS.map((x) => [x, label(x)]),
+                ...PURPOSES.map((x) => [x.value, x.label]),
+                ...(p.data || []).map((x) => [x._id, x.name]),
+              ])}
+            />
+          )}
           <Button
             primary
             disabled={m.isPending}
@@ -1278,7 +1314,7 @@ function Requests({ id, purpose }: { id?: string; purpose: string }) {
                 <dt>Member</dt>
                 <dd>{r.member_id?.name}</dd>
                 <dt>Purpose</dt>
-                <dd>{r.purpose}</dd>
+                <dd>{purposeLabel(r.purpose)}</dd>
                 <dt>Request ID</dt>
                 <dd>{r.request_code}</dd>
                 <dt>Type</dt>
@@ -1330,6 +1366,7 @@ function Absences({ purpose }: { purpose: string }) {
     p = usePeople<Person[]>("/people", purpose);
   const [open, setOpen] = useState(false),
     [preview, setPreview] = useState<Record<string, FormDataEntryValue>>(),
+    [draft, setDraft] = useState<Record<string, FormDataEntryValue>>({}),
     [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -1382,20 +1419,20 @@ function Absences({ purpose }: { purpose: string }) {
         onClose={() => {
           setOpen(false);
           setPreview(undefined);
+          setDraft({});
           setError("");
         }}
         title={preview ? "Confirm absence request" : "Record absence"}
       >
         {preview ? (
           <>
-            <dl className="hr-facts">
-              {Object.entries(preview).map(([k, v]) => (
-                <div className="hr-fact" key={k}>
-                  <dt>{label(k)}</dt>
-                  <dd>{String(v)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Facts
+              data={preview}
+              names={Object.fromEntries([
+                ...["vacation", "unpaid", "parental", "other"].map((x) => [x, label(x)]),
+                ...(p.data || []).map((x) => [x._id, x.name]),
+              ])}
+            />
             <p>
               Submitted requests do not change approved availability until an
               independent decision is recorded.
@@ -1412,6 +1449,7 @@ function Absences({ purpose }: { purpose: string }) {
                   });
                   setOpen(false);
                   setPreview(undefined);
+                  setDraft({});
                   q.refetch();
                 } catch (e) {
                   setError(errorMessage(e));
@@ -1421,18 +1459,29 @@ function Absences({ purpose }: { purpose: string }) {
               }}
             >
               Submit request
+            </Button>{" "}
+            <Button
+              onClick={() => {
+                setPreview(undefined);
+                setError("");
+              }}
+            >
+              Back
             </Button>
           </>
         ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setPreview(Object.fromEntries(new FormData(e.currentTarget)));
+              const data = Object.fromEntries(new FormData(e.currentTarget));
+              setDraft(data);
+              setPreview(data);
             }}
           >
             <Field
               name="member_id"
               label="Member"
+              defaultValue={String(draft.member_id || "")}
               required
               options={(p.data || []).map((x) => ({
                 value: x._id,
@@ -1442,13 +1491,15 @@ function Absences({ purpose }: { purpose: string }) {
             <Field
               name="type"
               label="Absence type"
+              defaultValue={String(draft.type || "")}
+              required
               options={["vacation", "unpaid", "parental", "other"].map((x) => ({
                 value: x,
                 label: label(x),
               }))}
             />
-            <Field name="startDate" label="From" type="date" required />
-            <Field name="endDate" label="To" type="date" required />
+            <Field name="startDate" label="From" type="date" defaultValue={String(draft.startDate || "")} required />
+            <Field name="endDate" label="To" type="date" defaultValue={String(draft.endDate || "")} required />
             <Button type="submit">Review request</Button>
           </form>
         )}

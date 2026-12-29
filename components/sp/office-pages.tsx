@@ -31,6 +31,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -140,15 +141,10 @@ export function OfficePage({
             ? "Create with clarity. Your changes are versioned and access controlled."
             : section === "transfers"
               ? "Move permitted files between NOVYA and your tools."
-              : "Create, organize and share the files that keep support moving."
+              : "Create, organize and share the files that keep people operations moving."
         }
         action={
-          id ? (
-            <Button onClick={() => setShare(record.data)}>
-              <Share2 size={13} />
-              Share
-            </Button>
-          ) : (
+          id ? undefined : (
             <>
               <Button onClick={() => file.current?.click()}>
                 <Upload size={13} />
@@ -320,7 +316,7 @@ export function OfficePage({
               {!rows.length && (
                 <Empty
                   title="Room for your next great idea"
-                  description="Create a document, spreadsheet or presentation for your support work."
+                  description="Create a document, spreadsheet or presentation for your HR work."
                   action={
                     <Button onClick={() => setChoice(true)}>
                       Create your first file
@@ -338,13 +334,18 @@ export function OfficePage({
         hidden
         accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,.pptx"
         onChange={async (e) => {
-          const value = e.target.files?.[0];
+          const input = e.target;
+          const value = input.files?.[0];
           if (!value) return;
           const form = new FormData();
           form.append("file", value);
-          const d = await m.mutateAsync({ path: "/office/import", body: form });
-          toast.success("File imported");
-          router.push(href(d));
+          try {
+            const d = await m.mutateAsync({ path: "/office/import", body: form });
+            toast.success("File imported");
+            router.push(href(d));
+          } catch {
+            input.value = ""; // the server's reason is already shown; allow picking again
+          }
         }}
       />
       <Modal
@@ -516,6 +517,16 @@ function OfficeEditor({
     [selectedCell, setSelectedCell] = useState(""),
     [activeCell, setActiveCell] = useState(""),
     m = useSalesMutation();
+  // Only the owner shares; the owner and "edit" recipients save. The server enforces the same rule.
+  const { data: session } = useSession(),
+    me = session?.user?._id,
+    idOf = (v: unknown) =>
+      String((v as { _id?: string } | undefined)?._id ?? v ?? ""),
+    isOwner = !me || !doc.owner_id || idOf(doc.owner_id) === me,
+    canEdit =
+      isOwner ||
+      ((doc.sharedWith || []) as { user_id: unknown; permission: string }[])
+        .some((x) => idOf(x.user_id) === me && x.permission === "edit");
   const columnCount = Math.min(
     50,
     Math.max(6, ...cells.map((row) => row.length)),
@@ -552,10 +563,12 @@ function OfficeEditor({
           <History size={13} />
           Versions
         </Button>
-        <Button onClick={onShare}>
-          <Share2 size={13} />
-          Share
-        </Button>
+        {isOwner && (
+          <Button onClick={onShare}>
+            <Share2 size={13} />
+            Share
+          </Button>
+        )}
         <Button
           onClick={() =>
             downloadFile(
@@ -567,10 +580,14 @@ function OfficeEditor({
           <Download size={13} />
           Export
         </Button>
-        <Button primary disabled={m.isPending} onClick={save}>
-          <Save size={13} />
-          Save changes
-        </Button>
+        {canEdit ? (
+          <Button primary disabled={m.isPending} onClick={save}>
+            <Save size={13} />
+            Save changes
+          </Button>
+        ) : (
+          <Badge>View only</Badge>
+        )}
       </div>
       {doc.kind === "sheet" ? (
         <Card>

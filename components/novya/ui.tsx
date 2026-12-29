@@ -393,10 +393,13 @@ export function Field({
           required={required}
           placeholder={placeholder}
           rows={4}
+          onChange={(e) => onChange?.(e.target.value)}
         />
       ) : options ? (
           <select name={name} defaultValue={defaultValue} required={required} onChange={e => onChange?.(e.target.value)}>
-          <option value="">Select {caption.toLowerCase()}</option>
+          {!options.some((o) => o.value === "") && (
+            <option value="">Select {caption.toLowerCase()}</option>
+          )}
           {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -410,6 +413,7 @@ export function Field({
           defaultValue={defaultValue}
           required={required}
           placeholder={placeholder}
+          onChange={(e) => onChange?.(e.target.value)}
           min={type === "number" ? 0 : undefined}
         />
       )}

@@ -249,8 +249,8 @@ export function MediaPage({
           asset
             ? "Review the approved content, source, usage and versions."
             : kit
-              ? "The approved NOVYA brand system for your support materials."
-              : "Organize your approved assets and create consistent support materials."
+              ? "The approved NOVYA brand system for your HR materials."
+              : "Organize your approved assets and create consistent HR materials."
         }
         action={
           asset ? (
@@ -727,7 +727,7 @@ export function MediaPage({
               <Card>
                 <Empty
                   title="Bring related assets together"
-                  description="Create a collection for a campaign, territory or customer conversation."
+                  description="Create a collection for a role, onboarding programme or policy."
                   action={
                     <Button onClick={() => setDialog("collection")}>
                       Create collection
@@ -758,7 +758,7 @@ export function MediaPage({
               <Metric
                 label="Scope"
                 value="HR"
-                detail="Approved support materials"
+                detail="Approved HR materials"
               />
             </Metrics>
             <FitList className="nv-file-grid" noun="brand kits">
@@ -935,7 +935,7 @@ export function MediaPage({
                 {!rows.length && (
                   <Empty
                     title="Your next asset belongs here"
-                    description="Upload a file or use an approved brand asset in your support work."
+                    description="Upload a file or use an approved brand asset in your HR work."
                     action={<Button href="/workspace/media/upload">Upload media</Button>}
                   />
                 )}
@@ -970,7 +970,7 @@ export function MediaPage({
               >
                 <I size={24} />
                 <strong>{String(name)}</strong>
-                <p>Prepare approved material for your support work.</p>
+                <p>Prepare approved material for your HR work.</p>
                 <span className="nv-caption">Continue →</span>
               </Link>
             );
@@ -1053,12 +1053,16 @@ export function MediaPage({
             if (!f) return;
             const b = new FormData();
             b.append("file", f);
-            await m.mutateAsync({
-              path: `/assets/${selected?._id}/replace`,
-              body: b,
-            });
-            setDialog("");
-            toast.success("Asset replaced");
+            try {
+              await m.mutateAsync({
+                path: `/assets/${selected?._id}/replace`,
+                body: b,
+              });
+              setDialog("");
+              toast.success("Asset replaced");
+            } catch {
+              e.target.value = ""; // the server's reason is already shown
+            }
           }}
         />
       </Modal>

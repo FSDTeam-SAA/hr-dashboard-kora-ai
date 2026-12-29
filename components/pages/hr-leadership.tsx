@@ -17,7 +17,7 @@ import {
   type SupportContext,
 } from "@/lib/support";
 import { label } from "@/lib/format";
-import { HrHead, Stats } from "./hr";
+import { Facts, HrHead, Stats } from "./hr";
 type Ref = { _id: string; name: string };
 type Coverage = {
   _id: string;
@@ -41,7 +41,8 @@ export function CoveragePage() {
     ctx = useSupport<SupportContext>("/context"),
     m = useSupportMutation();
   const [open, setOpen] = useState(false),
-    [preview, setPreview] = useState<Record<string, FormDataEntryValue>>();
+    [preview, setPreview] = useState<Record<string, FormDataEntryValue>>(),
+    [draft, setDraft] = useState<Record<string, FormDataEntryValue>>({});
   return (
     <div className="sa-page">
       <HrHead
@@ -110,19 +111,18 @@ export function CoveragePage() {
         onClose={() => {
           setOpen(false);
           setPreview(undefined);
+          setDraft({});
         }}
         title={preview ? "Confirm coverage" : "Configure coverage"}
       >
         {preview ? (
           <>
-            <dl className="hr-facts">
-              {Object.entries(preview).map(([k, v]) => (
-                <div className="hr-fact" key={k}>
-                  <dt>{label(k)}</dt>
-                  <dd>{String(v)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Facts
+              data={preview}
+              names={Object.fromEntries(
+                (ctx.data?.members || []).map((x) => [x.user_id, x.name]),
+              )}
+            />
             <p className="nv-caption">
               Assigning coverage does not grant access to protected people
               records.
@@ -138,24 +138,29 @@ export function CoveragePage() {
                   });
                   setOpen(false);
                   setPreview(undefined);
+                  setDraft({});
                 } catch {
                   /* The mutation displays the server's actionable error. */
                 }
               }}
             >
               Assign coverage
-            </Button>
+            </Button>{" "}
+            <Button onClick={() => setPreview(undefined)}>Back</Button>
           </>
         ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setPreview(Object.fromEntries(new FormData(e.currentTarget)));
+              const data = Object.fromEntries(new FormData(e.currentTarget));
+              setDraft(data);
+              setPreview(data);
             }}
           >
-            <Field name="name" label="Workstream" required />
+            <Field name="name" defaultValue={String(draft.name || "")} label="Workstream" required />
             <Field
               name="primary_id"
+              defaultValue={String(draft.primary_id || "")}
               label="Primary owner"
               required
               options={
@@ -167,6 +172,7 @@ export function CoveragePage() {
             />
             <Field
               name="backup_id"
+              defaultValue={String(draft.backup_id || "")}
               label="Backup owner"
               options={[
                 { value: "", label: "No backup" },
@@ -178,11 +184,12 @@ export function CoveragePage() {
             />
             <Field
               name="startsAt"
+              defaultValue={String(draft.startsAt || "")}
               label="From"
               type="datetime-local"
               required
             />
-            <Field name="endsAt" label="To" type="datetime-local" required />
+            <Field name="endsAt" defaultValue={String(draft.endsAt || "")} label="To" type="datetime-local" required />
             <Button type="submit">Review coverage</Button>
           </form>
         )}
